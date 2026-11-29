@@ -20,25 +20,29 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - name: Install Windows SDK 10.0.26100
+      - name: Install Windows SDK 10.0.26100.6584
         shell: pwsh
         run: |
-          winget install --id Microsoft.WindowsSDK.10.0.26100 --exact `
-            --accept-source-agreements --accept-package-agreements `
-            --disable-interactivity
-          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { throw "winget SDK install failed ($LASTEXITCODE)" }
+          $exe = Join-Path $env:RUNNER_TEMP 'winsdksetup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2338977' -OutFile $exe -UseBasicParsing
+          Write-Host ("Downloaded {0:N1} MB" -f ((Get-Item $exe).Length / 1MB))
+          $p = Start-Process -FilePath $exe -ArgumentList '/quiet','/norestart' -Wait -PassThru
+          Write-Host "SDK installer exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "SDK install failed ($($p.ExitCode))" }
 
+      - name: Install Windows Driver Kit 10.0.26100.6584
+        shell: pwsh
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'wdksetup.exe'
+          Invoke-WebRequest -Uri 'https://go.microsoft.com/fwlink/?linkid=2335869' -OutFile $exe -UseBasicParsing
+          Write-Host ("Downloaded {0:N1} MB" -f ((Get-Item $exe).Length / 1MB))
+          $p = Start-Process -FilePath $exe -ArgumentList '/quiet','/norestart' -Wait -PassThru
+          Write-Host "WDK installer exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0 -and $p.ExitCode -ne 3010) { throw "WDK install failed ($($p.ExitCode))" }
       # ---------------------------------------------------------------- WDK
       # The runner image ships Visual Studio + Windows SDKs but NOT the WDK,
       # and not the "Windows Driver Kit" VS component that provides the
       # WindowsUserModeDriver10.0 platform toolset. Install both.
-      - name: Install Windows Driver Kit
-        shell: pwsh
-        run: |
-          winget install --id Microsoft.WindowsWDK.10.0.26100 --exact `
-            --accept-source-agreements --accept-package-agreements `
-            --disable-interactivity
-          if ($LASTEXITCODE -ne 0) { throw "winget WDK install failed ($LASTEXITCODE)" }
 
       - name: Add WDK component to Visual Studio
         shell: pwsh
