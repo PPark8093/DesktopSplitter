@@ -15,11 +15,18 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4
+      - name: Install Windows SDK 10.0.26100
+        shell: pwsh
+        run: |
+          winget install --id Microsoft.WindowsSDK.10.0.26100 --exact `
+            --accept-source-agreements --accept-package-agreements `
+            --disable-interactivity
+          if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { throw "winget SDK install failed ($LASTEXITCODE)" }
 
       # ---------------------------------------------------------------- WDK
       # The runner image ships Visual Studio + Windows SDKs but NOT the WDK,
